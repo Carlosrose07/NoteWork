@@ -75,8 +75,8 @@
     }
     else
     {
-        @* Resumen de cabecera (se oculta al imprimir el Presupuesto para no duplicar el encabezado A4) *@
-        <div class="card shadow-sm mb-3 @(_pestana == PestanaVista.Presupuesto ? "d-print-none" : "")">
+        @* Resumen de cabecera (se oculta al imprimir Presupuesto u Orden de Producción para no duplicar encabezados) *@
+        <div class="card shadow-sm mb-3 @(_pestana is PestanaVista.Presupuesto or PestanaVista.Cortes ? "d-print-none" : "")">
             <div class="card-body">
                 <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
                     <div>
@@ -172,7 +172,7 @@
             <button type="button"
                     class="btn @(_pestana == PestanaVista.Cortes ? "btn-primary" : "btn-outline-primary")"
                     @onclick="() => _pestana = PestanaVista.Cortes">
-                Hoja de Cortes
+                Orden de Producción
             </button>
             <button type="button"
                     class="btn @(_pestana == PestanaVista.Compras ? "btn-primary" : "btn-outline-primary")"
@@ -187,7 +187,7 @@
         </div>
 
         @* ===================================================================== *@
-        @* PESTAÑA 1: ÍTEMS + FORMULARIO INLINE EN 1/16"                         *@
+        @* PESTAÑA 1: ÍTEMS + FORMULARIO INLINE EN PULGADAS                      *@
         @* ===================================================================== *@
         @if (_pestana == PestanaVista.Items)
         {
@@ -235,13 +235,14 @@
                             </div>
                         </div>
 
-                        @* Medidas en fracciones 1/16" *@
+                        @* Medidas en pulgadas *@
                         <div class="row g-2 mb-2">
                             <div class="col-6 col-md-4">
-                                <label class="form-label form-label-sm fw-semibold">Ancho (pulg. 1/16") *</label>
-                                <input type="text" inputmode="decimal" class="form-control"
+                                <label class="form-label form-label-sm fw-semibold">Ancho (pulgadas) *</label>
+                                <input type="text" inputmode="decimal" class="form-control @(_campoMedidaActivo == "ancho" ? "border-primary" : "")"
                                        placeholder="Ej: 48 1/2"
-                                       @bind="_formAnchoTexto" @bind:event="oninput" />
+                                       @bind="_formAnchoTexto" @bind:event="oninput"
+                                       @onfocus='() => _campoMedidaActivo = "ancho"' />
                                 @if (MeasureFraction.TryParse(_formAnchoTexto, out var anchoOk) && anchoOk.Sixteenths > 0)
                                 {
                                     <small class="text-success">@anchoOk.ToString()</small>
@@ -253,10 +254,11 @@
                             </div>
 
                             <div class="col-6 col-md-4">
-                                <label class="form-label form-label-sm fw-semibold">Alto (pulg. 1/16") *</label>
-                                <input type="text" inputmode="decimal" class="form-control"
+                                <label class="form-label form-label-sm fw-semibold">Alto (pulgadas) *</label>
+                                <input type="text" inputmode="decimal" class="form-control @(_campoMedidaActivo == "alto" ? "border-primary" : "")"
                                        placeholder="Ej: 36 3/4"
-                                       @bind="_formAltoTexto" @bind:event="oninput" />
+                                       @bind="_formAltoTexto" @bind:event="oninput"
+                                       @onfocus='() => _campoMedidaActivo = "alto"' />
                                 @if (MeasureFraction.TryParse(_formAltoTexto, out var altoOk) && altoOk.Sixteenths > 0)
                                 {
                                     <small class="text-success">@altoOk.ToString()</small>
@@ -270,10 +272,11 @@
                             @if (catSeleccionada?.UsesDepth == true)
                             {
                                 <div class="col-6 col-md-4">
-                                    <label class="form-label form-label-sm fw-semibold">Profundidad (pulg. 1/16") *</label>
-                                    <input type="text" inputmode="decimal" class="form-control"
+                                    <label class="form-label form-label-sm fw-semibold">Profundidad (pulgadas) *</label>
+                                    <input type="text" inputmode="decimal" class="form-control @(_campoMedidaActivo == "prof" ? "border-primary" : "")"
                                            placeholder="Ej: 24"
-                                           @bind="_formProfundidadTexto" @bind:event="oninput" />
+                                           @bind="_formProfundidadTexto" @bind:event="oninput"
+                                           @onfocus='() => _campoMedidaActivo = "prof"' />
                                     @if (MeasureFraction.TryParse(_formProfundidadTexto, out var profOk) && profOk.Sixteenths > 0)
                                     {
                                         <small class="text-success">@profOk.ToString()</small>
@@ -281,6 +284,38 @@
                                     else if (!string.IsNullOrWhiteSpace(_formProfundidadTexto))
                                     {
                                         <small class="text-danger">Formato inválido</small>
+                                    }
+                                </div>
+                            }
+                        </div>
+
+                        @* Tabla de Conversión 4x4 (estilo FoxPro, clickeable para PC y móvil) *@
+                        <div class="border rounded p-2 mb-2" style="background-color: #e8f5e9;">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <span class="small fw-bold text-dark">
+                                    Tabla de Conversión
+                                    <span class="fw-normal text-muted">
+                                        (toca para insertar en <strong>@(_campoMedidaActivo == "alto" ? "Alto" : _campoMedidaActivo == "prof" ? "Profundidad" : "Ancho")</strong>)
+                                    </span>
+                                </span>
+                                <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none"
+                                        @onclick="() => _mostrarTablaConversion = !_mostrarTablaConversion">
+                                    @(_mostrarTablaConversion ? "Ocultar" : "Mostrar")
+                                </button>
+                            </div>
+                            @if (_mostrarTablaConversion)
+                            {
+                                <div class="row g-1">
+                                    @foreach (var f in FraccionesTabla)
+                                    {
+                                        <div class="col-6 col-sm-3">
+                                            <button type="button"
+                                                    class="btn btn-sm btn-light border w-100 py-0 px-1 text-start font-monospace"
+                                                    style="font-size: 0.78rem; color: #0000cc;"
+                                                    @onclick="() => AplicarFraccionTabla(f.Fraccion, f.EsEntero)">
+                                                <strong>@f.Fraccion</strong> = @f.Decimal
+                                            </button>
+                                        </div>
                                     }
                                 </div>
                             }
@@ -337,7 +372,7 @@
                         <div class="row g-2 mb-3">
                             <div class="col-6 col-md-4">
                                 <label class="form-label form-label-sm fw-semibold">Color / Acabado</label>
-                                <input type="text" class="form-control" placeholder="Ej: Blanco, Bronce, Roble"
+                                <input type="text" class="form-control" placeholder="Ej: Bco, Nat, Bce, Roble"
                                        @bind="_formColor" maxlength="80" />
                             </div>
                             <div class="col-6 col-md-3">
@@ -467,86 +502,393 @@
         }
 
         @* ===================================================================== *@
-        @* PESTAÑA 2: HOJA DE CORTES / TALLER (1/16")                            *@
+        @* PESTAÑA 2: ORDEN DE PRODUCCIÓN / HOJA DE CORTES PROFESIONAL           *@
         @* ===================================================================== *@
         else if (_pestana == PestanaVista.Cortes)
         {
-            <h5 class="fw-bold mb-3">Hoja de Cortes / Taller — @_orden.OrderNumber</h5>
-
             @if (_calculo is null || _calculo.ItemBreakdowns.Count == 0)
             {
                 <div class="alert alert-light border text-center py-4">
-                    Agrega al menos un ítem para generar la hoja de cortes.
+                    Agrega al menos un ítem para generar la orden de producción.
                 </div>
             }
             else
             {
-                @foreach (var bd in _calculo.ItemBreakdowns)
-                {
-                    <div class="card shadow-sm mb-3 nw-print-card">
-                        <div class="card-header bg-light fw-bold d-flex flex-wrap justify-content-between gap-2">
-                            <span>
-                                #@bd.Input.LineOrder · @bd.Model.Name (x@(bd.Input.Quantity))
-                            </span>
-                            <span class="text-primary">
-                                @bd.Input.Width × @bd.Input.Height@(bd.Input.Depth.HasValue ? $" × {bd.Input.Depth.Value}" : "")
-                            </span>
-                        </div>
-                        <div class="card-body p-2">
-                            @if (bd.CutPieces.Count == 0)
-                            {
-                                <small class="text-muted">Sin reglas de corte aplicables.</small>
-                            }
-                            else
-                            {
-                                <div class="table-responsive">
-                                    <table class="table table-sm table-striped mb-2">
-                                        <thead>
+                var resumenProd = ConstruirResumenProduccion(_calculo);
+                var bloquesGabinetes = _calculo.ItemBreakdowns.Where(b => EsMobiliario3D(b)).ToList();
+                var bloquesAberturas = _calculo.ItemBreakdowns.Where(b => !EsMobiliario3D(b) && EsAbertura(b)).ToList();
+                var bloquesCristales = _calculo.ItemBreakdowns.Where(b => !EsMobiliario3D(b) && !EsAbertura(b)).ToList();
+
+                <div class="card shadow-sm border-dark nw-print-doc">
+                    <div class="card-body p-3 p-md-4">
+
+                        @* ========================================================= *@
+                        @* CABECERA SUPERIOR: DATOS DE ORDEN + ESTIMACIÓN MATERIALES *@
+                        @* ========================================================= *@
+                        <div class="row g-3 pb-3 mb-3 border-bottom border-2 border-dark align-items-start">
+                            @* Columna Izquierda: Datos del Cliente y Obra *@
+                            <div class="col-12 col-lg-5">
+                                <div class="d-flex justify-content-between align-items-center mb-1">
+                                    <span class="text-uppercase fw-bold fs-5 text-dark">ORDEN DE PRODUCCIÓN</span>
+                                    <span class="badge bg-dark fs-6">No. @_orden.OrderNumber</span>
+                                </div>
+                                <div class="small fw-semibold text-primary mb-2">
+                                    @(_empresa?.Nombre ?? "NoteWork Taller") · @string.Join(" / ", _calculo.ItemBreakdowns.Select(b => b.Model.Name).Distinct())
+                                </div>
+
+                                <table class="table table-sm table-borderless mb-0 small">
+                                    <tbody>
+                                        <tr>
+                                            <td class="text-muted fw-semibold py-0" style="width: 105px;">CLIENTE:</td>
+                                            <td class="fw-bold text-dark py-0">@_orden.CustomerName</td>
+                                        </tr>
+                                        @if (!string.IsNullOrWhiteSpace(_orden.CustomerAddress))
+                                        {
                                             <tr>
-                                                <th>Pieza</th>
-                                                <th>Material</th>
-                                                <th class="text-center">Cant.</th>
-                                                <th class="text-end">Medida (1/16")</th>
+                                                <td class="text-muted fw-semibold py-0">LOCALIDAD:</td>
+                                                <td class="py-0">@_orden.CustomerAddress</td>
+                                            </tr>
+                                        }
+                                        <tr>
+                                            <td class="text-muted fw-semibold py-0">FECHA:</td>
+                                            <td class="py-0">@_orden.FechaCreacion.ToLocalTime().ToString("dd/MM/yyyy")</td>
+                                        </tr>
+                                        @if (!string.IsNullOrWhiteSpace(_orden.CustomerPhone))
+                                        {
+                                            <tr>
+                                                <td class="text-muted fw-semibold py-0">TELÉFONO:</td>
+                                                <td class="py-0">@_orden.CustomerPhone</td>
+                                            </tr>
+                                        }
+                                        <tr>
+                                            <td class="text-muted fw-semibold py-0">ESTADO:</td>
+                                            <td class="py-0">@EtiquetaEstado(_orden.Status)</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+
+                                <div class="mt-2 p-2 rounded bg-light border small">
+                                    <strong>Observación:</strong>
+                                    @(string.IsNullOrWhiteSpace(_orden.Notes) ? "Verificar medidas en obra antes de cortar." : _orden.Notes)
+                                </div>
+                            </div>
+
+                            @* Columna Derecha: Matriz Estimación de Materiales por Color/Acabado *@
+                            <div class="col-12 col-lg-7">
+                                <div class="text-center fw-bold small text-uppercase mb-1">
+                                    ESTIMACIÓN DE MATERIALES POR ACABADO
+                                </div>
+
+                                @if (resumenProd.FilasLineales.Count > 0)
+                                {
+                                    <div class="table-responsive mb-2">
+                                        <table class="table table-sm table-bordered border-dark align-middle mb-0" style="font-size: 0.78rem;">
+                                            <thead class="table-light text-center">
+                                                <tr>
+                                                    <th class="text-start">PIEZA / PERFIL LINEAL</th>
+                                                    @foreach (var col in resumenProd.ColumnasColor)
+                                                    {
+                                                        <th>@col</th>
+                                                    }
+                                                    <th class="bg-secondary-subtle">TOTALES</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                @foreach (var fila in resumenProd.FilasLineales)
+                                                {
+                                                    <tr>
+                                                        <td class="fw-semibold text-nowrap">@fila.NombreMaterial</td>
+                                                        @foreach (var col in resumenProd.ColumnasColor)
+                                                        {
+                                                            fila.PiesPorColor.TryGetValue(col, out var piesColor);
+                                                            <td class="text-end text-nowrap">
+                                                                @(piesColor > 0m ? piesColor.ToString("0.00") : "")
+                                                            </td>
+                                                        }
+                                                        <td class="text-end fw-bold text-nowrap bg-light">
+                                                            @fila.TotalPies.ToString("0.0") Pie
+                                                        </td>
+                                                    </tr>
+                                                }
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                }
+
+                                @* Tira consolidada de Herrajes y Consumibles *@
+                                @if (resumenProd.Herrajes.Count > 0)
+                                {
+                                    <div class="p-1 px-2 border border-dark rounded bg-light mb-2 d-flex flex-wrap gap-3 align-items-center" style="font-size: 0.78rem;">
+                                        @foreach (var h in resumenProd.Herrajes)
+                                        {
+                                            <span>
+                                                <strong>@h.Nombre:</strong>
+                                                <span class="fw-bold text-primary">@h.Cantidad.ToString("0.##")</span> @h.Unidad
+                                            </span>
+                                        }
+                                    </div>
+                                }
+
+                                @* Matriz de Planchas 2D (Cristales / Tableros Melamina o MDF) *@
+                                @if (resumenProd.FilasPlanchas.Count > 0)
+                                {
+                                    <div class="table-responsive">
+                                        <table class="table table-sm table-bordered border-dark align-middle mb-0" style="font-size: 0.78rem;">
+                                            <thead class="table-light text-center">
+                                                <tr>
+                                                    <th class="text-start">VIDRIO / PLANCHA 2D</th>
+                                                    @foreach (var col in resumenProd.ColumnasColor)
+                                                    {
+                                                        <th>@col</th>
+                                                    }
+                                                    <th class="bg-secondary-subtle">TOTALES</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                @foreach (var pl in resumenProd.FilasPlanchas)
+                                                {
+                                                    <tr>
+                                                        <td class="fw-semibold text-nowrap">@pl.NombreMaterial</td>
+                                                        @foreach (var col in resumenProd.ColumnasColor)
+                                                        {
+                                                            pl.PlanchasPorColor.TryGetValue(col, out var cantPl);
+                                                            <td class="text-end text-nowrap">
+                                                                @(cantPl > 0m ? cantPl.ToString("0.00") : "")
+                                                            </td>
+                                                        }
+                                                        <td class="text-end fw-bold text-nowrap bg-light">
+                                                            @pl.TotalPlanchas.ToString("0.00") Planchas
+                                                        </td>
+                                                    </tr>
+                                                }
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                }
+                            </div>
+                        </div>
+
+                        @* ========================================================= *@
+                        @* BLOQUE 1: VENTANAS Y PUERTAS (MATRIZ HORIZONTAL POR SECCIÓN)*@
+                        @* ========================================================= *@
+                        @if (bloquesAberturas.Count > 0)
+                        {
+                            <div class="mb-4">
+                                <div class="fw-bold text-uppercase small text-dark mb-1">
+                                    DESGLOSE DE CORTE — VENTANAS Y PUERTAS (MEDIDAS EN PULGADAS)
+                                </div>
+                                <div class="table-responsive">
+                                    <table class="table table-sm table-bordered border-dark align-middle text-center mb-0" style="font-size: 0.78rem;">
+                                        <thead>
+                                            <tr class="table-secondary">
+                                                <th colspan="5">ÍTEM / MEDIDA GENERAL</th>
+                                                <th colspan="4">CUADRO DEL MARCO</th>
+                                                <th colspan="4">CUADRO DE LA HOJA</th>
+                                                <th colspan="5">CORTE DEL VIDRIO / PANEL</th>
+                                            </tr>
+                                            <tr class="table-light">
+                                                <th>No.</th>
+                                                <th>Cant</th>
+                                                <th>Ancho</th>
+                                                <th>Alto</th>
+                                                <th>H</th>
+                                                <th>Cant</th>
+                                                <th>Lateral</th>
+                                                <th>Cant</th>
+                                                <th>Cab / Riel</th>
+                                                <th>Cant</th>
+                                                <th>Cab / Alf</th>
+                                                <th>Cant</th>
+                                                <th>Jambas</th>
+                                                <th>Cant</th>
+                                                <th>Ancho</th>
+                                                <th>Alto</th>
+                                                <th>Vidrio</th>
+                                                <th>Acabado</th>
                                             </tr>
                                         </thead>
                                         <tbody>
-                                            @foreach (var p in bd.CutPieces)
+                                            @foreach (var bd in bloquesAberturas)
                                             {
+                                                var fila = MapearFilaAbertura(bd);
                                                 <tr>
-                                                    <td class="fw-semibold">@p.PartName</td>
-                                                    <td class="small text-muted">@p.MaterialName</td>
-                                                    <td class="text-center fw-bold">@p.Quantity</td>
-                                                    <td class="text-end fw-bold text-nowrap">
-                                                        @if (p.MeasureMode == MeasureMode.Length1D)
-                                                        {
-                                                            @p.Dim1.ToString()
-                                                        }
-                                                        else if (p.MeasureMode == MeasureMode.Rect2D)
-                                                        {
-                                                            @($"{p.Dim1} × {p.Dim2}")
-                                                        }
-                                                        else
-                                                        {
-                                                            @($"Perím. {p.Dim1} × {p.Dim2}")
-                                                        }
-                                                    </td>
+                                                    <td class="fw-bold">@bd.Input.LineOrder</td>
+                                                    <td class="fw-bold">@bd.Input.Quantity</td>
+                                                    <td class="fw-bold text-nowrap">@FormatearFraccionTabla(bd.Input.Width)</td>
+                                                    <td class="fw-bold text-nowrap">@FormatearFraccionTabla(bd.Input.Height)</td>
+                                                    <td>@bd.Input.LeafCount</td>
+
+                                                    @* Cuadro del Marco *@
+                                                    <td>@fila.MarcoLateralCant</td>
+                                                    <td class="fw-bold text-nowrap">@fila.MarcoLateralMedida</td>
+                                                    <td class="text-nowrap">@fila.MarcoCabRielCant</td>
+                                                    <td class="fw-bold text-nowrap">@fila.MarcoCabRielMedida</td>
+
+                                                    @* Cuadro de la Hoja *@
+                                                    <td class="text-nowrap">@fila.HojaCabAlfCant</td>
+                                                    <td class="fw-bold text-nowrap">@fila.HojaCabAlfMedida</td>
+                                                    <td class="text-nowrap">@fila.HojaJambasCant</td>
+                                                    <td class="fw-bold text-nowrap">@fila.HojaJambasMedida</td>
+
+                                                    @* Corte del Vidrio *@
+                                                    <td>@fila.VidrioCant</td>
+                                                    <td class="fw-bold text-nowrap">@fila.VidrioAncho</td>
+                                                    <td class="fw-bold text-nowrap">@fila.VidrioAlto</td>
+                                                    <td class="text-nowrap">@fila.VidrioTipo</td>
+                                                    <td class="text-nowrap">@(string.IsNullOrWhiteSpace(bd.Input.MaterialColor) ? "Natural" : bd.Input.MaterialColor)</td>
                                                 </tr>
+                                                @if (fila.PiezasAdicionales.Count > 0)
+                                                {
+                                                    <tr>
+                                                        <td colspan="18" class="text-start bg-light py-1 px-2 small">
+                                                            <strong>Piezas adicionales (#@bd.Input.LineOrder · @bd.Model.Name):</strong>
+                                                            @string.Join(" · ", fila.PiezasAdicionales)
+                                                        </td>
+                                                    </tr>
+                                                }
                                             }
                                         </tbody>
                                     </table>
                                 </div>
-                            }
+                            </div>
+                        }
 
-                            @if (bd.HardwareItems.Count > 0)
-                            {
-                                <div class="small px-2 pt-1 border-top">
-                                    <strong class="text-muted">Herrajes:</strong>
-                                    @string.Join(" · ", bd.HardwareItems.Select(h => $"{h.MaterialName}: {h.Quantity:0.##}"))
+                        @* ========================================================= *@
+                        @* BLOQUE 2: GABINETES Y CLOSETS (MATRIZ 3D CON PROFUNDIDAD) *@
+                        @* ========================================================= *@
+                        @if (bloquesGabinetes.Count > 0)
+                        {
+                            <div class="mb-4">
+                                <div class="fw-bold text-uppercase small text-dark mb-1">
+                                    DESGLOSE DE CORTE — GABINETES Y CLOSETS (MEDIDAS EN PULGADAS)
                                 </div>
-                            }
-                        </div>
+                                <div class="table-responsive">
+                                    <table class="table table-sm table-bordered border-dark align-middle text-center mb-0" style="font-size: 0.78rem;">
+                                        <thead>
+                                            <tr class="table-secondary">
+                                                <th colspan="6">MÓDULO 3D</th>
+                                                <th colspan="6">ESTRUCTURA / CASCO</th>
+                                                <th colspan="5">INTERIORES Y FRENTES</th>
+                                            </tr>
+                                            <tr class="table-light">
+                                                <th>No.</th>
+                                                <th>Cant</th>
+                                                <th>Ancho</th>
+                                                <th>Alto</th>
+                                                <th class="bg-warning-subtle">Prof.</th>
+                                                <th>Cfg.</th>
+
+                                                <th>Cant</th>
+                                                <th>Costados</th>
+                                                <th>Cant</th>
+                                                <th>Techo/Base</th>
+                                                <th>Cant</th>
+                                                <th>Fondo</th>
+
+                                                <th>Cant</th>
+                                                <th>Repisas</th>
+                                                <th>Cant</th>
+                                                <th>Puertas/Frentes</th>
+                                                <th>Tapacanto</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            @foreach (var bd in bloquesGabinetes)
+                                            {
+                                                var gab = MapearFilaGabinete(bd);
+                                                <tr>
+                                                    <td class="fw-bold">@bd.Input.LineOrder</td>
+                                                    <td class="fw-bold">@bd.Input.Quantity</td>
+                                                    <td class="fw-bold text-nowrap">@FormatearFraccionTabla(bd.Input.Width)</td>
+                                                    <td class="fw-bold text-nowrap">@FormatearFraccionTabla(bd.Input.Height)</td>
+                                                    <td class="fw-bold text-nowrap bg-warning-subtle">
+                                                        @(bd.Input.Depth.HasValue ? FormatearFraccionTabla(bd.Input.Depth.Value) : "-")
+                                                    </td>
+                                                    <td class="text-nowrap">@gab.Configuracion</td>
+
+                                                    @* Estructura *@
+                                                    <td>@gab.CostadosCant</td>
+                                                    <td class="fw-bold text-nowrap">@gab.CostadosMedida</td>
+                                                    <td>@gab.TechoBaseCant</td>
+                                                    <td class="fw-bold text-nowrap">@gab.TechoBaseMedida</td>
+                                                    <td>@gab.FondoCant</td>
+                                                    <td class="fw-bold text-nowrap">@gab.FondoMedida</td>
+
+                                                    @* Interiores y Frentes *@
+                                                    <td>@gab.RepisasCant</td>
+                                                    <td class="fw-bold text-nowrap">@gab.RepisasMedida</td>
+                                                    <td>@gab.FrentesCant</td>
+                                                    <td class="fw-bold text-nowrap">@gab.FrentesMedida</td>
+                                                    <td class="text-nowrap">@gab.TapacantoPies</td>
+                                                </tr>
+                                                @if (gab.PiezasExtra.Count > 0)
+                                                {
+                                                    <tr>
+                                                        <td colspan="17" class="text-start bg-light py-1 px-2 small">
+                                                            <strong>Detalle adicional (#@bd.Input.LineOrder · @bd.Model.Name):</strong>
+                                                            @string.Join(" · ", gab.PiezasExtra)
+                                                        </td>
+                                                    </tr>
+                                                }
+                                            }
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        }
+
+                        @* ========================================================= *@
+                        @* BLOQUE 3: CRISTALES / FIJOS / CORTES ESPECIALES 2D        *@
+                        @* ========================================================= *@
+                        @if (bloquesCristales.Count > 0)
+                        {
+                            <div class="mb-2">
+                                <div class="fw-bold text-uppercase small text-dark mb-1">
+                                    CORTE DE CRISTALES / PANELES ESPECIALES (MEDIDAS EN PULGADAS)
+                                </div>
+                                <div class="table-responsive">
+                                    <table class="table table-sm table-bordered border-dark align-middle text-center mb-0" style="font-size: 0.78rem;">
+                                        <thead class="table-light">
+                                            <tr>
+                                                <th>No.</th>
+                                                <th class="text-start">Modelo / Pieza</th>
+                                                <th class="text-start">Material / Cristal</th>
+                                                <th>Cant</th>
+                                                <th>Ancho</th>
+                                                <th>Alto</th>
+                                                <th>Área Total</th>
+                                                <th>Color / Acabado</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            @foreach (var bd in bloquesCristales)
+                                            {
+                                                @foreach (var p in bd.CutPieces)
+                                                {
+                                                    <tr>
+                                                        <td class="fw-bold">@bd.Input.LineOrder</td>
+                                                        <td class="text-start fw-semibold">@bd.Model.Name — @p.PartName</td>
+                                                        <td class="text-start">@p.MaterialName</td>
+                                                        <td class="fw-bold">@p.Quantity</td>
+                                                        <td class="fw-bold text-nowrap">@FormatearFraccionTabla(p.Dim1)</td>
+                                                        <td class="fw-bold text-nowrap">
+                                                            @(p.MeasureMode == MeasureMode.Length1D ? "-" : FormatearFraccionTabla(p.Dim2))
+                                                        </td>
+                                                        <td class="text-nowrap">
+                                                            @(p.TotalSquareFeet > 0m ? $"{p.TotalSquareFeet:0.00} Pie²" : $"{p.TotalLinearFeet:0.00} Pie")
+                                                        </td>
+                                                        <td>@(string.IsNullOrWhiteSpace(bd.Input.MaterialColor) ? "Natural" : bd.Input.MaterialColor)</td>
+                                                    </tr>
+                                                }
+                                            }
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        }
+
                     </div>
-                }
+                </div>
             }
         }
 
@@ -882,6 +1224,8 @@
 @code {
     [Parameter] public Guid Id { get; set; }
 
+    [SupplyParameterFromQuery(Name = "modeloId")] public Guid? ModeloIdInicial { get; set; }
+
     private EmpresaDto? _empresa;
 
     private enum PestanaVista { Items, Cortes, Compras, Presupuesto }
@@ -933,6 +1277,40 @@
     private string _formColor = "";
     private decimal? _formMargenCustom;
     private string _formNotas = "";
+
+    // Tabla de Conversión 4x4 (estilo FoxPro)
+    private bool _mostrarTablaConversion = true;
+    private string _campoMedidaActivo = "ancho";
+
+    private static readonly (string Fraccion, string Decimal, bool EsEntero)[] FraccionesTabla =
+    [
+        ("1/16", "0.0625", false), ("5/16", "0.3125", false), ("9/16",  "0.5625", false), ("13/16", "0.8125", false),
+        ("1/8",  "0.1250", false), ("3/8",  "0.3750", false), ("5/8",   "0.6250", false), ("7/8",   "0.8750", false),
+        ("3/16", "0.1875", false), ("7/16", "0.4375", false), ("11/16", "0.6875", false), ("15/16", "0.9375", false),
+        ("1/4",  "0.2500", false), ("1/2",  "0.5000", false), ("3/4",   "0.7500", false), ("16/16", "1",      true)
+    ];
+
+    private void AplicarFraccionTabla(string fraccion, bool esEntero)
+    {
+        string valorActual = _campoMedidaActivo switch
+        {
+            "alto" => _formAltoTexto,
+            "prof" => _formProfundidadTexto,
+            _ => _formAnchoTexto
+        };
+
+        int parteEntera = 0;
+        if (MeasureFraction.TryParse(valorActual, out var med) && med.Sixteenths > 0)
+            parteEntera = med.Sixteenths / 16;
+
+        string nuevoValor = esEntero
+            ? (parteEntera + 1).ToString()
+            : (parteEntera > 0 ? $"{parteEntera} {fraccion}" : fraccion);
+
+        if (_campoMedidaActivo == "alto") _formAltoTexto = nuevoValor;
+        else if (_campoMedidaActivo == "prof") _formProfundidadTexto = nuevoValor;
+        else _formAnchoTexto = nuevoValor;
+    }
 
     private ProductCategoryDto? CategoriaSeleccionada =>
         _catalogo?.Categories.FirstOrDefault(c => c.Id == _formCategoriaId);
@@ -992,6 +1370,18 @@
     private void InicializarCategoriaPorDefecto()
     {
         if (_catalogo is null || _catalogo.Categories.Count == 0) return;
+
+        if (ModeloIdInicial.HasValue && _items.Count == 0)
+        {
+            var modeloInicial = _catalogo.Models.FirstOrDefault(m => m.Id == ModeloIdInicial.Value);
+            if (modeloInicial is not null)
+            {
+                _formCategoriaId = modeloInicial.CategoryId;
+                _formModeloId = modeloInicial.Id;
+                _mostrarFormItem = true;
+                return;
+            }
+        }
 
         if (_formCategoriaId == Guid.Empty)
         {
@@ -1333,12 +1723,12 @@
         }
         if (!MeasureFraction.TryParse(_formAnchoTexto, out var ancho) || ancho.Sixteenths <= 0)
         {
-            _error = "Escribe un ancho válido en pulgadas o fracciones 1/16\" (ej: 48 1/2).";
+            _error = "Escribe un ancho válido en pulgadas (ej: 48 1/2).";
             return;
         }
         if (!MeasureFraction.TryParse(_formAltoTexto, out var alto) || alto.Sixteenths <= 0)
         {
-            _error = "Escribe un alto válido en pulgadas o fracciones 1/16\" (ej: 36 3/4).";
+            _error = "Escribe un alto válido en pulgadas (ej: 36 3/4).";
             return;
         }
 
@@ -1347,7 +1737,7 @@
         {
             if (!MeasureFraction.TryParse(_formProfundidadTexto, out var prof) || prof.Sixteenths <= 0)
             {
-                _error = "Escribe una profundidad válida en pulgadas o fracciones 1/16\".";
+                _error = "Escribe una profundidad válida en pulgadas (ej: 24).";
                 return;
             }
             profundidadSixteenths = prof.Sixteenths;
@@ -1445,6 +1835,313 @@
         _items.RemoveAll(i => i.Id == itemId);
         RecalcularOrdenEnMemoria();
         await SincronizarCabeceraConApiAsync();
+    }
+
+    // =========================================================================
+    // MOTOR DE AGRUPACIÓN PARA ORDEN DE PRODUCCIÓN (TALLER)
+    // =========================================================================
+
+    private sealed record FilaMaterialLinealProd(
+        string NombreMaterial,
+        Dictionary<string, decimal> PiesPorColor,
+        decimal TotalPies);
+
+    private sealed record FilaPlanchaProd(
+        string NombreMaterial,
+        Dictionary<string, decimal> PlanchasPorColor,
+        decimal TotalPlanchas);
+
+    private sealed record HerrajeProd(string Nombre, decimal Cantidad, string Unidad);
+
+    private sealed record ResumenProduccionOrden(
+        List<string> ColumnasColor,
+        List<FilaMaterialLinealProd> FilasLineales,
+        List<FilaPlanchaProd> FilasPlanchas,
+        List<HerrajeProd> Herrajes);
+
+    private sealed record FilaAberturaProd(
+        string MarcoLateralCant, string MarcoLateralMedida,
+        string MarcoCabRielCant, string MarcoCabRielMedida,
+        string HojaCabAlfCant, string HojaCabAlfMedida,
+        string HojaJambasCant, string HojaJambasMedida,
+        string VidrioCant, string VidrioAncho, string VidrioAlto, string VidrioTipo,
+        List<string> PiezasAdicionales);
+
+    private sealed record FilaGabineteProd(
+        string Configuracion,
+        string CostadosCant, string CostadosMedida,
+        string TechoBaseCant, string TechoBaseMedida,
+        string FondoCant, string FondoMedida,
+        string RepisasCant, string RepisasMedida,
+        string FrentesCant, string FrentesMedida,
+        string TapacantoPies,
+        List<string> PiezasExtra);
+
+    private bool EsMobiliario3D(ItemBreakdownResult bd)
+    {
+        if (bd.Input.Depth is { Sixteenths: > 0 }) return true;
+        var modelo = ObtenerModelo(bd.Model.Id);
+        var cat = modelo is null ? null : _catalogo?.Categories.FirstOrDefault(c => c.Id == modelo.CategoryId);
+        if (cat?.UsesDepth == true || cat?.UsesDrawers == true || cat?.UsesShelves == true) return true;
+
+        var texto = $"{cat?.Code} {cat?.Name} {bd.Model.Name}".ToUpperInvariant();
+        return texto.Contains("GAB") || texto.Contains("CLOS") || texto.Contains("MUEB");
+    }
+
+    private bool EsAbertura(ItemBreakdownResult bd)
+    {
+        var modelo = ObtenerModelo(bd.Model.Id);
+        var cat = modelo is null ? null : _catalogo?.Categories.FirstOrDefault(c => c.Id == modelo.CategoryId);
+        if (cat?.UsesLeaves == true || cat?.UsesLowTrack == true) return true;
+
+        var texto = $"{cat?.Code} {cat?.Name} {bd.Model.Name}".ToUpperInvariant();
+        return texto.Contains("VENT") || texto.Contains("PUERT") || texto.Contains("CORRED");
+    }
+
+    private static string FormatearFraccionTabla(MeasureFraction m) =>
+        m.Sixteenths <= 0 ? "-" : m.ToString().Replace("\"", "");
+
+    private ResumenProduccionOrden ConstruirResumenProduccion(OrderPricingResult calculo)
+    {
+        var coloresUsados = calculo.ItemBreakdowns
+            .Select(b => string.IsNullOrWhiteSpace(b.Input.MaterialColor) ? "Nat." : b.Input.MaterialColor.Trim())
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        if (coloresUsados.Count == 0)
+            coloresUsados.Add("Nat.");
+
+        var mapaLineales = new Dictionary<string, Dictionary<string, decimal>>(StringComparer.OrdinalIgnoreCase);
+        var mapaPlanchas = new Dictionary<string, Dictionary<string, decimal>>(StringComparer.OrdinalIgnoreCase);
+        var mapaHerrajes = new Dictionary<string, (decimal Cant, string Unidad)>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var bd in calculo.ItemBreakdowns)
+        {
+            var color = string.IsNullOrWhiteSpace(bd.Input.MaterialColor) ? "Nat." : bd.Input.MaterialColor.Trim();
+
+            foreach (var p in bd.CutPieces)
+            {
+                if (p.MeasureMode is MeasureMode.Length1D or MeasureMode.Perimeter1D)
+                {
+                    var etiquetaPieza = p.PartName.Trim().ToUpperInvariant();
+                    if (!mapaLineales.TryGetValue(etiquetaPieza, out var porColor))
+                    {
+                        porColor = new Dictionary<string, decimal>(StringComparer.OrdinalIgnoreCase);
+                        mapaLineales[etiquetaPieza] = porColor;
+                    }
+                    porColor[color] = porColor.GetValueOrDefault(color) + p.TotalLinearFeet;
+                }
+                else if (p.MeasureMode == MeasureMode.Rect2D)
+                {
+                    var matCat = _catalogo?.Materials.FirstOrDefault(m => m.Code == p.MaterialCode);
+                    decimal areaPlancha = (matCat is { CommercialWidthInches: > 0, CommercialHeightInches: > 0 })
+                        ? (matCat.CommercialWidthInches.Value * matCat.CommercialHeightInches.Value) / 144m
+                        : 32m;
+
+                    decimal planchas = areaPlancha > 0m ? (p.TotalSquareFeet / areaPlancha) : 0m;
+
+                    if (!mapaPlanchas.TryGetValue(p.MaterialName, out var porColor))
+                    {
+                        porColor = new Dictionary<string, decimal>(StringComparer.OrdinalIgnoreCase);
+                        mapaPlanchas[p.MaterialName] = porColor;
+                    }
+                    porColor[color] = porColor.GetValueOrDefault(color) + planchas;
+                }
+            }
+
+            foreach (var h in bd.HardwareItems)
+            {
+                var matCat = _catalogo?.Materials.FirstOrDefault(m => m.Code == h.MaterialCode);
+                var unidad = matCat?.MaterialType == MaterialType.Linear1D ? "Pie" : "Unid";
+
+                var actual = mapaHerrajes.GetValueOrDefault(h.MaterialName);
+                mapaHerrajes[h.MaterialName] = (actual.Cant + h.Quantity, unidad);
+            }
+        }
+
+        var filasLineales = mapaLineales
+            .Select(kv => new FilaMaterialLinealProd(
+                kv.Key,
+                kv.Value,
+                kv.Value.Values.Sum()))
+            .ToList();
+
+        var filasPlanchas = mapaPlanchas
+            .Select(kv => new FilaPlanchaProd(
+                kv.Key,
+                kv.Value,
+                kv.Value.Values.Sum()))
+            .ToList();
+
+        var herrajes = mapaHerrajes
+            .Select(kv => new HerrajeProd(kv.Key, kv.Value.Cant, kv.Value.Unidad))
+            .ToList();
+
+        return new ResumenProduccionOrden(coloresUsados, filasLineales, filasPlanchas, herrajes);
+    }
+
+    private static FilaAberturaProd MapearFilaAbertura(ItemBreakdownResult bd)
+    {
+        var usadas = new HashSet<CutPieceResult>();
+
+        CutPieceResult? Buscar(params string[] palabras)
+        {
+            var pieza = bd.CutPieces.FirstOrDefault(p =>
+                !usadas.Contains(p) &&
+                palabras.Any(w => p.PartName.Contains(w, StringComparison.OrdinalIgnoreCase)));
+            if (pieza is not null) usadas.Add(pieza);
+            return pieza;
+        }
+
+        // 1. Cuadro del Marco
+        var lateral = Buscar("lateral", "jamba marco");
+        var cabezalMarco = Buscar("cabezal marco", "cabezal superior", "marco superior");
+        var rielMarco = Buscar("riel");
+
+        string cabRielCant = "-";
+        string cabRielMedida = "-";
+        if (cabezalMarco is not null && rielMarco is not null)
+        {
+            cabRielCant = $"{cabezalMarco.Quantity}/{rielMarco.Quantity}";
+            cabRielMedida = cabezalMarco.Dim1.Sixteenths == rielMarco.Dim1.Sixteenths
+                ? FormatearFraccionTabla(cabezalMarco.Dim1)
+                : $"{FormatearFraccionTabla(cabezalMarco.Dim1)} / {FormatearFraccionTabla(rielMarco.Dim1)}";
+        }
+        else if (cabezalMarco is not null || rielMarco is not null)
+        {
+            var p = cabezalMarco ?? rielMarco!;
+            cabRielCant = p.Quantity.ToString();
+            cabRielMedida = FormatearFraccionTabla(p.Dim1);
+        }
+
+        // 2. Cuadro de la Hoja
+        var cabezalHoja = Buscar("cabezal hoja", "cabezal hojas", "horizontal", "horizontales");
+        var alfeizarHoja = Buscar("alfeizar", "alféizar", "inferior hoja");
+
+        string cabAlfCant = "-";
+        string cabAlfMedida = "-";
+        if (cabezalHoja is not null && alfeizarHoja is not null)
+        {
+            cabAlfCant = $"{cabezalHoja.Quantity}/{alfeizarHoja.Quantity}";
+            cabAlfMedida = cabezalHoja.Dim1.Sixteenths == alfeizarHoja.Dim1.Sixteenths
+                ? FormatearFraccionTabla(cabezalHoja.Dim1)
+                : $"{FormatearFraccionTabla(cabezalHoja.Dim1)} / {FormatearFraccionTabla(alfeizarHoja.Dim1)}";
+        }
+        else if (cabezalHoja is not null || alfeizarHoja is not null)
+        {
+            var p = cabezalHoja ?? alfeizarHoja!;
+            cabAlfCant = p.Quantity.ToString();
+            cabAlfMedida = FormatearFraccionTabla(p.Dim1);
+        }
+
+        var jambaLlavin = Buscar("llavin", "llavín");
+        var jambaEnganche = Buscar("enganche", "eng.", "traslape");
+        var jambaGeneral = jambaLlavin is null && jambaEnganche is null
+            ? Buscar("jamba", "vertical hoja", "verticales")
+            : null;
+
+        string jambasCant = "-";
+        string jambasMedida = "-";
+        if (jambaLlavin is not null && jambaEnganche is not null)
+        {
+            jambasCant = $"{jambaLlavin.Quantity}/{jambaEnganche.Quantity}";
+            jambasMedida = jambaLlavin.Dim1.Sixteenths == jambaEnganche.Dim1.Sixteenths
+                ? FormatearFraccionTabla(jambaLlavin.Dim1)
+                : $"{FormatearFraccionTabla(jambaLlavin.Dim1)} / {FormatearFraccionTabla(jambaEnganche.Dim1)}";
+        }
+        else if (jambaLlavin is not null || jambaEnganche is not null || jambaGeneral is not null)
+        {
+            var j = jambaLlavin ?? jambaEnganche ?? jambaGeneral!;
+            jambasCant = j.Quantity.ToString();
+            jambasMedida = FormatearFraccionTabla(j.Dim1);
+        }
+
+        // 3. Vidrio / Panel
+        var vidrio = bd.CutPieces.FirstOrDefault(p => !usadas.Contains(p) && p.MeasureMode == MeasureMode.Rect2D);
+        if (vidrio is not null) usadas.Add(vidrio);
+
+        var vidrioNombreCorto = vidrio is null
+            ? "-"
+            : vidrio.MaterialName.Split('(')[0].Trim();
+
+        var extras = bd.CutPieces
+            .Where(p => !usadas.Contains(p))
+            .Select(p => $"{p.PartName}: {p.Quantity} × {(p.MeasureMode == MeasureMode.Length1D ? FormatearFraccionTabla(p.Dim1) : $"{FormatearFraccionTabla(p.Dim1)} × {FormatearFraccionTabla(p.Dim2)}")}")
+            .ToList();
+
+        return new FilaAberturaProd(
+            MarcoLateralCant: lateral?.Quantity.ToString() ?? "-",
+            MarcoLateralMedida: lateral is null ? "-" : FormatearFraccionTabla(lateral.Dim1),
+            MarcoCabRielCant: cabRielCant,
+            MarcoCabRielMedida: cabRielMedida,
+            HojaCabAlfCant: cabAlfCant,
+            HojaCabAlfMedida: cabAlfMedida,
+            HojaJambasCant: jambasCant,
+            HojaJambasMedida: jambasMedida,
+            VidrioCant: vidrio?.Quantity.ToString() ?? "-",
+            VidrioAncho: vidrio is null ? "-" : FormatearFraccionTabla(vidrio.Dim1),
+            VidrioAlto: vidrio is null ? "-" : FormatearFraccionTabla(vidrio.Dim2),
+            VidrioTipo: vidrioNombreCorto,
+            PiezasAdicionales: extras);
+    }
+
+    private static FilaGabineteProd MapearFilaGabinete(ItemBreakdownResult bd)
+    {
+        var usadas = new HashSet<CutPieceResult>();
+
+        // 1. Separar tapacantos primero para que "Tapacanto Puertas" no choque con "Puertas"
+        var tapacantos = bd.CutPieces
+            .Where(p => p.MeasureMode == MeasureMode.Perimeter1D
+                || p.PartName.Contains("tapacanto", StringComparison.OrdinalIgnoreCase)
+                || p.PartName.Contains("canto", StringComparison.OrdinalIgnoreCase))
+            .ToList();
+        foreach (var t in tapacantos) usadas.Add(t);
+        decimal piesTapacanto = tapacantos.Sum(t => t.TotalLinearFeet);
+
+        CutPieceResult? Buscar(params string[] palabras)
+        {
+            var pieza = bd.CutPieces.FirstOrDefault(p =>
+                !usadas.Contains(p) &&
+                palabras.Any(w => p.PartName.Contains(w, StringComparison.OrdinalIgnoreCase)));
+            if (pieza is not null) usadas.Add(pieza);
+            return pieza;
+        }
+
+        var costados = Buscar("costado", "lateral");
+        var techoBase = Buscar("techo", "base", "piso");
+        var fondo = Buscar("fondo", "trasera", "mdf");
+        var repisas = Buscar("repisa", "tramo", "entrepaño");
+        var frentes = Buscar("puerta", "frente exterior");
+
+        var cfgPartes = new List<string>();
+        if (bd.Input.DoorCount > 0) cfgPartes.Add($"{bd.Input.DoorCount}P");
+        if (bd.Input.DrawerCount > 0) cfgPartes.Add($"{bd.Input.DrawerCount}G");
+        if (bd.Input.ShelfCount > 0) cfgPartes.Add($"{bd.Input.ShelfCount}R");
+
+        var extras = bd.CutPieces
+            .Where(p => !usadas.Contains(p))
+            .Select(p => $"{p.PartName}: {p.Quantity} × {(p.MeasureMode == MeasureMode.Length1D ? FormatearFraccionTabla(p.Dim1) : $"{FormatearFraccionTabla(p.Dim1)} × {FormatearFraccionTabla(p.Dim2)}")}")
+            .ToList();
+
+        static string Medida2D(CutPieceResult? c) =>
+            c is null ? "-" : (c.MeasureMode == MeasureMode.Length1D
+                ? FormatearFraccionTabla(c.Dim1)
+                : $"{FormatearFraccionTabla(c.Dim1)} × {FormatearFraccionTabla(c.Dim2)}");
+
+        return new FilaGabineteProd(
+            Configuracion: cfgPartes.Count == 0 ? "Std" : string.Join("/", cfgPartes),
+            CostadosCant: costados?.Quantity.ToString() ?? "-",
+            CostadosMedida: Medida2D(costados),
+            TechoBaseCant: techoBase?.Quantity.ToString() ?? "-",
+            TechoBaseMedida: Medida2D(techoBase),
+            FondoCant: fondo?.Quantity.ToString() ?? "-",
+            FondoMedida: Medida2D(fondo),
+            RepisasCant: repisas?.Quantity.ToString() ?? "-",
+            RepisasMedida: Medida2D(repisas),
+            FrentesCant: frentes?.Quantity.ToString() ?? "-",
+            FrentesMedida: Medida2D(frentes),
+            TapacantoPies: piesTapacanto > 0m ? $"{piesTapacanto:0.0} Pie" : "-",
+            PiezasExtra: extras);
     }
 
     // =========================================================================

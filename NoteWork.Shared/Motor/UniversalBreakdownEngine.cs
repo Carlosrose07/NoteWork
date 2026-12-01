@@ -1,11 +1,24 @@
 ﻿namespace NoteWork.Shared.Motor;
 
 /// <summary>
-/// Motor universal de desglose (2D y 3D) para Ventanas, Puertas, Gabinetes, Closets y más.
+/// Motor universal de desglose (2D y 3D) para Ventanas, Puertas, Persianas, Gabinetes, Closets y más.
 /// Evalúa reglas declarativas en memoria (C# puro) con precisión exacta de 1/16".
 /// </summary>
 public static class UniversalBreakdownEngine
 {
+    /// <summary>
+    /// Calcula la cantidad de celosías por cuerpo/división según el alto (fórmula de taller PERA / PERAA).
+    /// </summary>
+    public static int CalculateLouverCountPerBody(MeasureFraction height)
+    {
+        if (height.Sixteenths <= 0)
+            return 0;
+
+        decimal heightInches = height.Sixteenths / 16m;
+        decimal raw = ((heightInches - 2.25m) / 3.5m) + 1.14m;
+        return Math.Max(1, (int)Math.Floor(raw));
+    }
+
     /// <summary>
     /// Calcula el despiece completo (cortes + herrajes) para un solo ítem de la orden.
     /// </summary>
@@ -39,6 +52,8 @@ public static class UniversalBreakdownEngine
             if (totalPieces <= 0)
                 continue;
 
+            int dim1PreDivideOffset = rule.Condition?.Dim1PreDivideOffsetSixteenths ?? 0;
+
             var dim1 = EvaluateDimension(
                 rule.Dim1Axis,
                 rule.Dim1DivisorSource,
@@ -46,7 +61,8 @@ public static class UniversalBreakdownEngine
                 rule.Dim1OffsetSixteenths,
                 rule.Dim1ThicknessMultiplier,
                 boardThicknessSixteenths,
-                input);
+                input,
+                dim1PreDivideOffset);
 
             var dim2 = rule.MeasureMode == MeasureMode.Length1D
                 ? MeasureFraction.Zero
@@ -59,7 +75,6 @@ public static class UniversalBreakdownEngine
                     boardThicknessSixteenths,
                     input);
 
-            // Descarta piezas inválidas (medida cero o negativa por medidas demasiado pequeñas).
             if (dim1.Sixteenths <= 0)
                 continue;
 
@@ -157,15 +172,6 @@ public static class UniversalBreakdownEngine
         return results;
     }
 
-    /// <summary>
-    /// Fórmula declarativa de cada eje:
-    ///   Resultado = ((EjeBase + (MultiplicadorGrosor * GrosorTablero)) / Divisor) + AjusteEnDieciseisavos
-    ///
-    /// Ejemplos:
-    /// - Piso/Techo de gabinete: (Width + (-2 * 3/4")) / 1 + 0
-    /// - Puertas de gabinete:    (Width + 0) / DoorCount + (-1/8")
-    /// - Cabezal hoja ventana:   (Width + 0) / LeafCount + (-DescuentoPorHoja)
-    /// </summary>
     private static MeasureFraction EvaluateDimension(
         DimensionAxis axis,
         DivisorSource divisorSource,
@@ -173,10 +179,11 @@ public static class UniversalBreakdownEngine
         int offsetSixteenths,
         int thicknessMultiplier,
         int boardThicknessSixteenths,
-        BreakdownItemInput input)
+        BreakdownItemInput input,
+        int preDivideOffsetSixteenths = 0)
     {
         if (axis == DimensionAxis.None)
-            return MeasureFraction.Zero;
+            return offsetSixteenths > 0 ? new MeasureFraction(offsetSixteenths) : MeasureFraction.Zero;
 
         MeasureFraction baseMeasure = axis switch
         {
@@ -186,7 +193,10 @@ public static class UniversalBreakdownEngine
             _ => MeasureFraction.Zero
         };
 
-        int adjustedBeforeDivide = baseMeasure.Sixteenths + (thicknessMultiplier * boardThicknessSixteenths);
+        int adjustedBeforeDivide = baseMeasure.Sixteenths
+            + (thicknessMultiplier * boardThicknessSixteenths)
+            + preDivideOffsetSixteenths;
+
         decimal divisor = ResolveDivisor(divisorSource, customDivisor, input);
 
         int dividedSixteenths = divisor == 1m
@@ -230,6 +240,9 @@ public static class UniversalBreakdownEngine
             QuantityMode.PerDoor => input.DoorCount,
             QuantityMode.PerDrawer => input.DrawerCount,
             QuantityMode.PerShelf => input.ShelfCount,
+            QuantityMode.LeafCountPlusOne => input.LeafCount + 1,
+            QuantityMode.LeafCountMinusOne => Math.Max(0, input.LeafCount - 1),
+            QuantityMode.PerLouver => CalculateLouverCountPerBody(input.Height) * Math.Max(1, input.LeafCount),
             _ => 0
         };
 
@@ -249,6 +262,8 @@ public static class UniversalBreakdownEngine
             HardwareCalculationBasis.PerShelf => Math.Max(0, input.ShelfCount),
             HardwareCalculationBasis.PerimeterFeet => MeasureFraction.CalculatePerimeterFeet(input.Width, input.Height),
             HardwareCalculationBasis.AreaSqFt => MeasureFraction.CalculateSquareFeet(input.Width, input.Height),
+            HardwareCalculationBasis.PerLouver => CalculateLouverCountPerBody(input.Height) * Math.Max(1, input.LeafCount),
+            HardwareCalculationBasis.PerLeafMinusOne => Math.Max(0, input.LeafCount - 1),
             _ => 0m
         };
     }

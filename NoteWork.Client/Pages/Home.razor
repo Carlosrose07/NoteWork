@@ -16,15 +16,15 @@
     <AuthorizeView>
         <Authorized>
             @* ============================================================= *@
-            @* BLOQUE 1: CREAR PROYECTO / LEVANTAMIENTO RÁPIDO               *@
+            @* BLOQUE 1: MENÚ PRINCIPAL POR CATEGORÍAS                       *@
             @* ============================================================= *@
-            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
                 <div>
-                    <h4 class="mb-0 fw-bold text-primary">Crear Proyecto</h4>
-                    <small class="text-muted">Elige un modelo o crea una orden general para medir</small>
+                    <h4 class="mb-0 fw-bold text-primary">Crear Orden / Desglose</h4>
+                    <small class="text-muted">Elige una categoría y luego el modelo para medir</small>
                 </div>
-                <button type="button" class="btn btn-primary" @onclick="() => AbrirCreacionRapida(null)">
-                    + Nuevo Proyecto
+                <button type="button" class="btn btn-primary" @onclick="() => AbrirCreacionRapida(null, null)">
+                    + Orden General
                 </button>
             </div>
 
@@ -44,8 +44,8 @@
                         <div class="d-flex justify-content-between align-items-center mb-2">
                             <h6 class="fw-bold text-primary mb-0">
                                 @(string.IsNullOrWhiteSpace(_modeloSeleccionadoNombre)
-                                    ? "Nuevo Proyecto Rápido"
-                                    : $"Nuevo Proyecto · {_modeloSeleccionadoNombre}")
+                                    ? "Nueva Orden Rápida"
+                                    : $"Nueva Orden · {_modeloSeleccionadoNombre}")
                             </h6>
                             <button type="button" class="btn-close" aria-label="Cerrar"
                                     @onclick="() => _mostrarCreacionRapida = false"
@@ -79,34 +79,48 @@
                             <button type="button" class="btn btn-success fw-semibold"
                                     @onclick="CrearYMedirAsync"
                                     disabled="@_creando">
-                                @(_creando ? "Creando..." : "Crear Proyecto y Medir")
+                                @(_creando ? "Creando..." : "Crear Orden y Medir")
                             </button>
                         </div>
                     </div>
                 </div>
             }
 
-            @* Tarjetas de modelos precargados *@
+            @* Selector de categorías + modelos de la categoría activa *@
             @if (_cargando)
             {
                 <div class="text-center py-3">
                     <div class="spinner-border spinner-border-sm text-primary" role="status"></div>
-                    <small class="text-muted ms-2">Cargando modelos y recientes...</small>
+                    <small class="text-muted ms-2">Cargando categorías y recientes...</small>
                 </div>
             }
-            else if (_catalogo is not null && _catalogo.Models.Count > 0)
+            else if (_catalogo is not null && _catalogo.Categories.Count > 0)
             {
-                <div class="row g-2 mb-4">
-                    @foreach (var modelo in _catalogo.Models)
+                <div class="row g-2 mb-3">
+                    @foreach (var cat in _catalogo.Categories)
                     {
-                        var categoria = ObtenerNombreCategoria(modelo.CategoryId);
+                        var activa = _categoriaActivaId == cat.Id;
+                        var cantModelos = _catalogo.Models.Count(m => m.CategoryId == cat.Id);
+                        <div class="col-6 col-sm-4 col-md-2">
+                            <button type="button"
+                                    class="btn w-100 py-2 fw-semibold @(activa ? "btn-primary shadow-sm" : "btn-outline-primary bg-white")"
+                                    @onclick="() => _categoriaActivaId = cat.Id">
+                                <div class="text-truncate">@cat.Name</div>
+                                <small class="@(activa ? "text-white-50" : "text-muted")">@cantModelos @(cantModelos == 1 ? "modelo" : "modelos")</small>
+                            </button>
+                        </div>
+                    }
+                </div>
+
+                <div class="row g-2 mb-4">
+                    @foreach (var modelo in ModelosDeCategoriaActiva)
+                    {
                         <div class="col-6 col-md-4 col-lg-3">
                             <button type="button"
                                     class="card w-100 h-100 text-start shadow-sm border bg-white p-0"
-                                    @onclick="() => AbrirCreacionRapida(modelo.Name)">
+                                    @onclick="() => AbrirCreacionRapida(modelo.Id, modelo.Name)">
                                 <div class="card-body p-3">
-                                    <span class="badge bg-primary-subtle text-primary mb-1">@categoria</span>
-                                    <div class="fw-semibold text-dark small lh-sm">@modelo.Name</div>
+                                    <div class="fw-bold text-dark small lh-sm">@modelo.Name</div>
                                     <small class="text-muted">@modelo.Code</small>
                                 </div>
                             </button>
@@ -133,17 +147,17 @@
             </div>
 
             @* ============================================================= *@
-            @* BLOQUE 3: PROYECTOS RECIENTES                                 *@
+            @* BLOQUE 3: ÓRDENES RECIENTES                                   *@
             @* ============================================================= *@
             <div class="d-flex justify-content-between align-items-center mb-2">
-                <h6 class="fw-bold text-muted text-uppercase small mb-0">Proyectos Recientes</h6>
-                <a href="ordenes" class="small text-decoration-none">Ver todos &rarr;</a>
+                <h6 class="fw-bold text-muted text-uppercase small mb-0">Órdenes Recientes</h6>
+                <a href="ordenes" class="small text-decoration-none">Ver todas &rarr;</a>
             </div>
 
             @if (!_cargando && _recientes.Count == 0)
             {
                 <div class="alert alert-light border text-center py-3">
-                    <small class="text-muted">Todavía no hay proyectos recientes. Toca un modelo arriba para empezar.</small>
+                    <small class="text-muted">Todavía no hay órdenes recientes. Elige una categoría arriba para empezar.</small>
                 </div>
             }
             else if (_recientes.Count > 0)
@@ -181,14 +195,19 @@
 
     private bool _cargando = true;
     private string? _error;
+    private Guid _categoriaActivaId;
 
     // Creación rápida inline
     private bool _mostrarCreacionRapida;
     private bool _creando;
+    private Guid? _modeloSeleccionadoId;
     private string? _modeloSeleccionadoNombre;
     private string _clienteNombre = "Cliente General";
     private string _clienteTelefono = "";
     private string _clienteDireccion = "";
+
+    private IEnumerable<ProductModelDto> ModelosDeCategoriaActiva =>
+        _catalogo?.Models.Where(m => m.CategoryId == _categoriaActivaId) ?? [];
 
     protected override async Task OnInitializedAsync()
     {
@@ -201,15 +220,19 @@
         await Task.WhenAll(tareaCatalogo, tareaRecientes);
 
         _catalogo = tareaCatalogo.Result;
+        if (_catalogo is not null && _catalogo.Categories.Count > 0)
+            _categoriaActivaId = _catalogo.Categories[0].Id;
+
         _recientes.Clear();
         _recientes.AddRange(tareaRecientes.Result.Items);
 
         _cargando = false;
     }
 
-    private void AbrirCreacionRapida(string? nombreModelo)
+    private void AbrirCreacionRapida(Guid? modeloId, string? nombreModelo)
     {
         _error = null;
+        _modeloSeleccionadoId = modeloId;
         _modeloSeleccionadoNombre = nombreModelo;
         _clienteNombre = "Cliente General";
         _clienteTelefono = "";
@@ -247,15 +270,16 @@
 
         if (error is not null || creada is null)
         {
-            _error = error ?? "No se pudo crear el proyecto.";
+            _error = error ?? "No se pudo crear la orden.";
             return;
         }
 
-        Navegador.NavigateTo($"/ordenes/{creada.Id}");
-    }
+        var destino = _modeloSeleccionadoId.HasValue
+            ? $"/ordenes/{creada.Id}?modeloId={_modeloSeleccionadoId.Value}"
+            : $"/ordenes/{creada.Id}";
 
-    private string ObtenerNombreCategoria(Guid categoriaId) =>
-        _catalogo?.Categories.FirstOrDefault(c => c.Id == categoriaId)?.Name ?? "Producto";
+        Navegador.NavigateTo(destino);
+    }
 
     private static string EtiquetaEstado(WorkOrderStatus estado) => estado switch
     {

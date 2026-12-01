@@ -60,7 +60,10 @@ public enum QuantityMode
     PerLeaf = 1,
     PerDoor = 2,
     PerDrawer = 3,
-    PerShelf = 4
+    PerShelf = 4,
+    LeafCountPlusOne = 5,
+    LeafCountMinusOne = 6,
+    PerLouver = 7
 }
 
 /// <summary>Base para calcular herrajes y accesorios.</summary>
@@ -72,7 +75,9 @@ public enum HardwareCalculationBasis
     PerDrawer = 3,
     PerShelf = 4,
     PerimeterFeet = 5,
-    AreaSqFt = 6
+    AreaSqFt = 6,
+    PerLouver = 7,
+    PerLeafMinusOne = 8
 }
 
 /// <summary>
@@ -86,7 +91,13 @@ public sealed record RuleCondition(
     int? MaxLeafCount = null,
     int? MinDoorCount = null,
     int? MinDrawerCount = null,
-    int? MinShelfCount = null)
+    int? MaxDrawerCount = null,
+    int? MinShelfCount = null,
+    int? MinLouverCount = null,
+    int? MaxLouverCount = null,
+    int? MinHeightSixteenths = null,
+    int? MaxHeightSixteenths = null,
+    int? Dim1PreDivideOffsetSixteenths = null)
 {
     public bool Matches(BreakdownItemInput input)
     {
@@ -96,7 +107,18 @@ public sealed record RuleCondition(
         if (MaxLeafCount.HasValue && input.LeafCount > MaxLeafCount.Value) return false;
         if (MinDoorCount.HasValue && input.DoorCount < MinDoorCount.Value) return false;
         if (MinDrawerCount.HasValue && input.DrawerCount < MinDrawerCount.Value) return false;
+        if (MaxDrawerCount.HasValue && input.DrawerCount > MaxDrawerCount.Value) return false;
         if (MinShelfCount.HasValue && input.ShelfCount < MinShelfCount.Value) return false;
+        if (MinHeightSixteenths.HasValue && input.Height.Sixteenths < MinHeightSixteenths.Value) return false;
+        if (MaxHeightSixteenths.HasValue && input.Height.Sixteenths > MaxHeightSixteenths.Value) return false;
+
+        if (MinLouverCount.HasValue || MaxLouverCount.HasValue)
+        {
+            int celosiasPorCuerpo = UniversalBreakdownEngine.CalculateLouverCountPerBody(input.Height);
+            if (MinLouverCount.HasValue && celosiasPorCuerpo < MinLouverCount.Value) return false;
+            if (MaxLouverCount.HasValue && celosiasPorCuerpo > MaxLouverCount.Value) return false;
+        }
+
         return true;
     }
 }
@@ -153,7 +175,7 @@ public sealed record ProductModelDefinition(
     IReadOnlyList<CutRuleDefinition> CutRules,
     IReadOnlyList<HardwareRuleDefinition> HardwareRules);
 
-/// <summary>Datos capturados de un ítem (ventana, puerta, gabinete o closet).</summary>
+/// <summary>Datos capturados de un ítem (ventana, puerta, persiana, gabinete o closet).</summary>
 public sealed record BreakdownItemInput(
     Guid ItemId,
     int LineOrder,
