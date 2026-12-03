@@ -239,7 +239,7 @@
                         <div class="row g-2 mb-2">
                             <div class="col-6 col-md-4">
                                 <label class="form-label form-label-sm fw-semibold">Ancho (pulgadas) *</label>
-                                <input type="text" inputmode="decimal" class="form-control @(_campoMedidaActivo == "ancho" ? "border-primary" : "")"
+                                <input type="text" inputmode="text" class="form-control @(_campoMedidaActivo == "ancho" ? "border-primary" : "")"
                                        placeholder="Ej: 48 1/2"
                                        @bind="_formAnchoTexto" @bind:event="oninput"
                                        @onfocus='() => _campoMedidaActivo = "ancho"' />
@@ -255,7 +255,7 @@
 
                             <div class="col-6 col-md-4">
                                 <label class="form-label form-label-sm fw-semibold">Alto (pulgadas) *</label>
-                                <input type="text" inputmode="decimal" class="form-control @(_campoMedidaActivo == "alto" ? "border-primary" : "")"
+                                <input type="text" inputmode="text" class="form-control @(_campoMedidaActivo == "alto" ? "border-primary" : "")"
                                        placeholder="Ej: 36 3/4"
                                        @bind="_formAltoTexto" @bind:event="oninput"
                                        @onfocus='() => _campoMedidaActivo = "alto"' />
@@ -273,7 +273,7 @@
                             {
                                 <div class="col-6 col-md-4">
                                     <label class="form-label form-label-sm fw-semibold">Profundidad (pulgadas) *</label>
-                                    <input type="text" inputmode="decimal" class="form-control @(_campoMedidaActivo == "prof" ? "border-primary" : "")"
+                                    <input type="text" inputmode="text" class="form-control @(_campoMedidaActivo == "prof" ? "border-primary" : "")"
                                            placeholder="Ej: 24"
                                            @bind="_formProfundidadTexto" @bind:event="oninput"
                                            @onfocus='() => _campoMedidaActivo = "prof"' />
@@ -308,13 +308,15 @@
                                 <div class="row g-1">
                                     @foreach (var f in FraccionesTabla)
                                     {
-                                        <div class="col-6 col-sm-3">
+                                        <div class="col-3">
                                             <button type="button"
-                                                    class="btn btn-sm btn-light border w-100 py-0 px-1 text-start font-monospace"
-                                                    style="font-size: 0.78rem; color: #0000cc;"
-                                                    @onclick="() => AplicarFraccionTabla(f.Fraccion, f.EsEntero)">
-                                                <strong>@f.Fraccion</strong> = @f.Decimal
-                                            </button>
+                                                    class="btn btn-sm btn-light border w-100 py-1 px-0 text-center font-monospace lh-1"
+                                                       style="font-size: 0.78rem; color: #0000cc;"
+                                                       @onclick="() => AplicarFraccionTabla(f.Fraccion, f.EsEntero)">
+                                                     <strong class="d-block d-sm-inline">@f.Fraccion</strong>
+                                                    <span class="d-none d-sm-inline"> = </span>
+                                                    <span class="d-block d-sm-inline text-muted" style="font-size: 0.65rem;">@f.Decimal</span>
+                                               </button>
                                         </div>
                                     }
                                 </div>
@@ -674,85 +676,95 @@
                         @if (bloquesAberturas.Count > 0)
                         {
                             <div class="mb-4">
-                                <div class="fw-bold text-uppercase small text-dark mb-1">
+                                <div class="fw-bold text-uppercase small text-dark mb-2">
                                     DESGLOSE DE CORTE — VENTANAS Y PUERTAS (MEDIDAS EN PULGADAS)
                                 </div>
-                                <div class="table-responsive">
-                                    <table class="table table-sm table-bordered border-dark align-middle text-center mb-0" style="font-size: 0.78rem;">
-                                        <thead>
-                                            <tr class="table-secondary">
-                                                <th colspan="5">ÍTEM / MEDIDA GENERAL</th>
-                                                <th colspan="4">CUADRO DEL MARCO</th>
-                                                <th colspan="4">CUADRO DE LA HOJA</th>
-                                                <th colspan="5">CORTE DEL VIDRIO / PANEL</th>
-                                            </tr>
-                                            <tr class="table-light">
-                                                <th>No.</th>
-                                                <th>Cant</th>
-                                                <th>Ancho</th>
-                                                <th>Alto</th>
-                                                <th>H</th>
-                                                <th>Cant</th>
-                                                <th>Lateral</th>
-                                                <th>Cant</th>
-                                                <th>Cab / Riel</th>
-                                                <th>Cant</th>
-                                                <th>Cab / Alf</th>
-                                                <th>Cant</th>
-                                                <th>Jambas</th>
-                                                <th>Cant</th>
-                                                <th>Ancho</th>
-                                                <th>Alto</th>
-                                                <th>Vidrio</th>
-                                                <th>Acabado</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            @foreach (var bd in bloquesAberturas)
-                                            {
-                                                var fila = MapearFilaAbertura(bd);
-                                                <tr>
-                                                    <td class="fw-bold">@bd.Input.LineOrder</td>
-                                                    <td class="fw-bold">@bd.Input.Quantity</td>
-                                                    <td class="fw-bold text-nowrap">@FormatearFraccionTabla(bd.Input.Width)</td>
-                                                    <td class="fw-bold text-nowrap">@FormatearFraccionTabla(bd.Input.Height)</td>
-                                                    <td>@bd.Input.LeafCount</td>
 
-                                                    @* Cuadro del Marco *@
-                                                    <td>@fila.MarcoLateralCant</td>
-                                                    <td class="fw-bold text-nowrap">@fila.MarcoLateralMedida</td>
-                                                    <td class="text-nowrap">@fila.MarcoCabRielCant</td>
-                                                    <td class="fw-bold text-nowrap">@fila.MarcoCabRielMedida</td>
-
-                                                    @* Cuadro de la Hoja *@
-                                                    <td class="text-nowrap">@fila.HojaCabAlfCant</td>
-                                                    <td class="fw-bold text-nowrap">@fila.HojaCabAlfMedida</td>
-                                                    <td class="text-nowrap">@fila.HojaJambasCant</td>
-                                                    <td class="fw-bold text-nowrap">@fila.HojaJambasMedida</td>
-
-                                                    @* Corte del Vidrio *@
-                                                    <td>@fila.VidrioCant</td>
-                                                    <td class="fw-bold text-nowrap">@fila.VidrioAncho</td>
-                                                    <td class="fw-bold text-nowrap">@fila.VidrioAlto</td>
-                                                    <td class="text-nowrap">@fila.VidrioTipo</td>
-                                                    <td class="text-nowrap">@(string.IsNullOrWhiteSpace(bd.Input.MaterialColor) ? "Natural" : bd.Input.MaterialColor)</td>
-                                                </tr>
-                                                @if (fila.PiezasAdicionales.Count > 0)
-                                                {
-                                                    <tr>
-                                                        <td colspan="18" class="text-start bg-light py-1 px-2 small">
-                                                            <strong>Piezas adicionales (#@bd.Input.LineOrder · @bd.Model.Name):</strong>
-                                                            @string.Join(" · ", fila.PiezasAdicionales)
-                                                        </td>
+                                @foreach (var grupo in bloquesAberturas.GroupBy(b => b.Model.Name))
+                                {
+                                    var totalUnidadesGrupo = grupo.Sum(g => g.Input.Quantity);
+                                    <div class="mb-3">
+                                        <div class="d-flex justify-content-between align-items-center bg-dark text-white px-2 py-1 rounded-top small fw-bold">
+                                            <span class="text-uppercase">@grupo.Key</span>
+                                            <span class="fw-normal">@totalUnidadesGrupo @(totalUnidadesGrupo == 1 ? "unidad" : "unidades")</span>
+                                        </div>
+                                        <div class="table-responsive">
+                                            <table class="table table-sm table-bordered border-dark align-middle text-center mb-0" style="font-size: 0.78rem;">
+                                                <thead>
+                                                    <tr class="table-secondary">
+                                                        <th colspan="5">ÍTEM / MEDIDA GENERAL</th>
+                                                        <th colspan="4">CUADRO DEL MARCO</th>
+                                                        <th colspan="4">CUADRO DE LA HOJA</th>
+                                                        <th colspan="5">CORTE DEL VIDRIO / PANEL</th>
                                                     </tr>
-                                                }
-                                            }
-                                        </tbody>
-                                    </table>
-                                </div>
+                                                    <tr class="table-light">
+                                                        <th>No.</th>
+                                                        <th>Cant</th>
+                                                        <th>Ancho</th>
+                                                        <th>Alto</th>
+                                                        <th>H</th>
+                                                        <th>Cant</th>
+                                                        <th>Lateral</th>
+                                                        <th>Cant</th>
+                                                        <th>Cab / Riel</th>
+                                                        <th>Cant</th>
+                                                        <th>Cab / Alf</th>
+                                                        <th>Cant</th>
+                                                        <th>Jambas</th>
+                                                        <th>Cant</th>
+                                                        <th>Ancho</th>
+                                                        <th>Alto</th>
+                                                        <th>Vidrio</th>
+                                                        <th>Acabado</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    @foreach (var bd in grupo)
+                                                    {
+                                                        var fila = MapearFilaAbertura(bd);
+                                                        <tr>
+                                                            <td class="fw-bold">@bd.Input.LineOrder</td>
+                                                            <td class="fw-bold">@bd.Input.Quantity</td>
+                                                            <td class="fw-bold text-nowrap">@FormatearFraccionTabla(bd.Input.Width)</td>
+                                                            <td class="fw-bold text-nowrap">@FormatearFraccionTabla(bd.Input.Height)</td>
+                                                            <td>@bd.Input.LeafCount</td>
+
+                                                            @* Cuadro del Marco *@
+                                                            <td>@fila.MarcoLateralCant</td>
+                                                            <td class="fw-bold text-nowrap">@fila.MarcoLateralMedida</td>
+                                                            <td class="text-nowrap">@fila.MarcoCabRielCant</td>
+                                                            <td class="fw-bold text-nowrap">@fila.MarcoCabRielMedida</td>
+
+                                                            @* Cuadro de la Hoja *@
+                                                            <td class="text-nowrap">@fila.HojaCabAlfCant</td>
+                                                            <td class="fw-bold text-nowrap">@fila.HojaCabAlfMedida</td>
+                                                            <td class="text-nowrap">@fila.HojaJambasCant</td>
+                                                            <td class="fw-bold text-nowrap">@fila.HojaJambasMedida</td>
+
+                                                            @* Corte del Vidrio *@
+                                                            <td>@fila.VidrioCant</td>
+                                                            <td class="fw-bold text-nowrap">@fila.VidrioAncho</td>
+                                                            <td class="fw-bold text-nowrap">@fila.VidrioAlto</td>
+                                                            <td class="text-nowrap">@fila.VidrioTipo</td>
+                                                            <td class="text-nowrap">@(string.IsNullOrWhiteSpace(bd.Input.MaterialColor) ? "Natural" : bd.Input.MaterialColor)</td>
+                                                        </tr>
+                                                        @if (fila.PiezasAdicionales.Count > 0)
+                                                        {
+                                                            <tr>
+                                                                <td colspan="18" class="text-start bg-light py-1 px-2 small">
+                                                                    <strong>Piezas adicionales (#@bd.Input.LineOrder):</strong>
+                                                                    @string.Join(" · ", fila.PiezasAdicionales)
+                                                                </td>
+                                                            </tr>
+                                                        }
+                                                    }
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </div>
+                                }
                             </div>
                         }
-
                         @* ========================================================= *@
                         @* BLOQUE 2: GABINETES Y CLOSETS (MATRIZ 3D CON PROFUNDIDAD) *@
                         @* ========================================================= *@
@@ -958,7 +970,7 @@
                                         {
                                             <div class="d-flex align-items-center gap-1 mt-1 d-print-none">
                                                 <span class="small text-muted">RD$</span>
-                                                <input type="number" step="0.01" min="0" inputmode="decimal"
+                                                <input type="number" step="0.01" min="0" inputmode="text"
                                                        class="form-control form-control-sm"
                                                        style="max-width: 115px;"
                                                        @bind="_nuevoPrecioMaterial"

@@ -617,7 +617,8 @@ public static partial class SemillaCatalogoUniversal
                 .ToListAsync();
 
             if (reglasTrad.Any(r => r.PartName == "Horizontales de Hoja Tradicional")
-                || !reglasTrad.Any(r => r.PartName == "Goma / Vinil Cristal"))
+                || !reglasTrad.Any(r => r.PartName == "Goma / Vinil Cristal")
+                || !reglasTrad.Any(r => r.PartName == "Cabezal Hoja (Central)"))
             {
                 foreach (var r in reglasTrad) r.Eliminado = true;
                 db.ProductCutRules.AddRange(ConstruirReglasVentanaTradicional(
